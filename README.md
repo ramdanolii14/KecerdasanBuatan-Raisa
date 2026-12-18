@@ -1,61 +1,83 @@
 # Ruang Belajar Adaptif
 
-Aplikasi desktop native untuk pembelajaran adaptif. Dibangun dengan Python, PySide6, Qt Quick/QML, dan SQLite. Mendukung Linux dan Windows.
+Aplikasi desktop native untuk pembelajaran adaptif. Dibangun dengan Python, PySide6, Qt Quick/QML, dan SQLite. Target sistem operasi: Linux dan Windows.
 
-## Fitur
-- Beranda, daftar materi, pembaca materi, kuis, hasil, rekomendasi, progres, dan pengaturan.
-- Penyimpanan lokal menggunakan SQLite.
-- Rekomendasi berbasis aturan yang transparan saat model belum tersedia.
-- Adapter untuk integrasi model Tugas 4.
-- Antarmuka desktop native, tidak menggunakan browser atau webview.
+## Fitur saat ini
+- Beranda dan ringkasan aktivitas.
+- Daftar materi dan pembaca materi.
+- Kuis pilihan ganda dan penyimpanan hasil.
+- Rekomendasi belajar berbasis aturan yang transparan.
+- Progres belajar dan pengaturan status model.
+- Database SQLite lokal.
+- UI desktop native dengan ikon Lucide SVG.
+- CI untuk Linux dan Windows.
 
-> Status akademik: materi bawaan merupakan draft contoh. Model Tugas 4 belum disertakan karena artefak, fitur, preprocessing, dan label aslinya belum tersedia. Aplikasi tidak mengarang prediksi AI.
+> **Catatan integrasi AI:** artefak model Tugas 4 belum tersedia di repository. Karena skema fitur, urutan fitur, preprocessing, dan label belum diketahui, aplikasi tidak mengarang prediksi. Rekomendasi yang aktif saat ini adalah aturan pembelajaran sederhana, bukan hasil model AI. Lihat `models/README.md`.
 
-## Menjalankan dari source
+> Materi bawaan adalah konten draft untuk demonstrasi alur aplikasi. Verifikasi, sesuaikan dengan kurikulum, dan lengkapi sumber sebelum digunakan sebagai materi final.
 
-Python 3.11 atau lebih baru diperlukan.
+## Linux
+
+Disarankan Python 3.11 atau 3.12.
 
 ```bash
+git clone https://github.com/ramdanolii14/KecerdasanBuatan-Raisa.git
+cd KecerdasanBuatan-Raisa
 python -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade pip
 pip install -e ".[dev]"
 python -m src.main
 ```
 
-Windows PowerShell:
+Pada distribusi Linux minimal, pastikan paket runtime Qt yang diperlukan oleh PySide6 tersedia.
+
+## Windows PowerShell
+
 ```powershell
+git clone https://github.com/ramdanolii14/KecerdasanBuatan-Raisa.git
+cd KecerdasanBuatan-Raisa
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -e ".[dev]"
 python -m src.main
 ```
 
 ## Pengujian
+
 ```bash
 pytest
 ruff check .
 ```
 
-## Build executable
+## Membuat executable
 
-Pasang dependency dev, lalu:
+Install dependency dev terlebih dahulu.
 
 Linux:
 ```bash
-pyinstaller --noconfirm --windowed --name RuangBelajarAdaptif --add-data "ui:ui" src/main.py
+pyinstaller --noconfirm --clean --windowed --name RuangBelajarAdaptif --add-data "ui:ui" src/main.py
 ```
 
 Windows PowerShell:
 ```powershell
-pyinstaller --noconfirm --windowed --name RuangBelajarAdaptif --add-data "ui;ui" src/main.py
+pyinstaller --noconfirm --clean --windowed --name RuangBelajarAdaptif --add-data "ui;ui" src/main.py
 ```
 
-## Integrasi model Tugas 4
+Hasil build berada di direktori `dist/`.
 
-Tempatkan artefak kompatibel di `models/tugas4_model.joblib`. Pastikan dependency training dan preprocessing sama. Adapter pada `src/services/predictor.py` masih memerlukan pemetaan fitur yang sesuai dengan model asli. Jangan gunakan file model yang tidak diketahui skema input dan labelnya.
+## Model Tugas 4
 
-## Struktur
+Baca `models/README.md` sebelum menambahkan model. Jangan menaruh artefak model yang tidak disertai dokumentasi fitur dan preprocessing.
+
+## Struktur repository
+
 - `src/main.py`: entry point desktop.
-- `src/services/`: database, adapter model, aturan adaptasi, dan bridge UI.
-- `ui/Main.qml`: antarmuka aplikasi.
-- `tests/`: pengujian unit.
+- `src/services/database.py`: SQLite.
+- `src/services/adaptation.py`: aturan rekomendasi transparan.
+- `src/services/predictor.py`: kontrak integrasi model.
+- `src/services/bridge.py`: penghubung Python dan QML.
+- `ui/Main.qml`: antarmuka desktop.
+- `ui/assets/`: ikon Lucide SVG.
+- `tests/`: pengujian.
