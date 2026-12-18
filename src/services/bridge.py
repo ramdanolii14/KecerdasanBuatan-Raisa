@@ -1,7 +1,6 @@
 from PySide6.QtCore import QObject, Signal, Slot, Property
 from src.services.database import Database
 from src.services.predictor import Predictor
-from src.services.adaptation import recommend
 
 class AppBridge(QObject):
     dataChanged = Signal()
@@ -48,17 +47,46 @@ class AppBridge(QObject):
             / max(total, 1) * 100,
             1,
         )
+        before = self.db.stats()
         self.db.save_attempt(material_id, score, list(answers))
-        suggestion = recommend(score)
-        self._last = {
-            "score": score,
-            "recommendation": suggestion["title"],
-            "detail": suggestion["detail"],
-            "prediction": "",
-            "predictionStatus": "Model Tugas 4 belum terintegrasi",
+
+        prediction = None
+        if self.predictor.ready:
+            try:
+                prediction = self.predictor.predict(
+                    score, before["average"], before["attempts"]
+                )
+            except Exception as exc:
+                self.notification.emit(f"Model demo gagal: {exc}")
+
+        fallback = {
+            "remedial": ("Perkuat konsep dasar", "Pelajari kembali materi pengantar, lalu ulangi kuis."),
+            "practice": ("Lanjutkan latihan terarah", "Tinjau bagian yang belum dikuasai dan kerjakan latihan tambahan."),
+            "advanced": ("Siap ke materi berikutnya", "Pemahamanmu menunjukkan kesiapan untuk topik lanjutan."),
         }
+        if prediction:
+            title, detail = fallback[prediction["label"]]
+            self._last = {
+                "score": score,
+                "recommendation": title,
+                "detail": detail,
+                "prediction": prediction["title"],
+                "predictionStatus": "Prediksi model demonstrasi berhasil",
+                "predictionLabel": prediction["label"],
+                "isDemo": True,
+            }
+        else:
+            self._last = {
+                "score": score,
+                "recommendation": "Hasil tersimpan",
+                "detail": "Model demo tidak tersedia. Periksa instalasi dependency dan artefak model.",
+                "prediction": "",
+                "predictionStatus": "Model demonstrasi tidak aktif",
+                "predictionLabel": "",
+                "isDemo": True,
+            }
         self.dataChanged.emit()
-        self.notification.emit("Hasil kuis berhasil disimpan.")
+        self.notification.emit("Hasil kuis dan prediksi model demo berhasil diproses.")
 
     @Slot()
     def refresh(self):
