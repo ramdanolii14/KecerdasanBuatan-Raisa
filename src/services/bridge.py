@@ -103,7 +103,7 @@ class AppBridge(QObject):
     def retrainDemoModel(self):
         script = Path(__file__).resolve().parents[2] / "models" / "train_demo_model.py"
         try:
-            completed = subprocess.run(
+            subprocess.run(
                 [sys.executable, str(script)], check=True, capture_output=True, text=True
             )
             self.predictor.load()
