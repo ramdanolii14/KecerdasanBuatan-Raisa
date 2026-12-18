@@ -632,7 +632,32 @@ ApplicationWindow {
                     }
                 }
             }
-            Text { text: "Aktivitas belajar tersimpan secara lokal pada perangkat ini."; color: "#858b94"; font.pixelSize: 12 }
+            Text { text: "Riwayat evaluasi"; color: "#202226"; font.pixelSize: 17; font.weight: Font.DemiBold }
+            Repeater {
+                model: appBridge.attempts
+                delegate: Surface {
+                    Layout.fillWidth: true
+                    implicitHeight: historyRow.implicitHeight + 28
+                    RowLayout {
+                        id: historyRow
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            Text { text: "Materi #" + modelData.material_id + "  /  " + (modelData.correct || 0) + " dari " + (modelData.total || 0) + " benar"; color: "#30343a"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                            Text { text: modelData.created_at || "Waktu tidak tersedia"; color: "#858b94"; font.pixelSize: 10 }
+                            Text { text: "Rekomendasi: " + ((modelData.prediction || {}).label || "Belum ada"); color: "#777e88"; font.pixelSize: 10 }
+                        }
+                        Text { text: Number(modelData.score).toFixed(1) + "%"; color: "#202226"; font.pixelSize: 20; font.weight: Font.Bold }
+                    }
+                }
+            }
+            Text {
+                visible: appBridge.attempts.length === 0
+                text: "Belum ada riwayat. Selesaikan kuis untuk mulai membangun progres belajar."
+                color: "#858b94"; font.pixelSize: 12; wrapMode: Text.WordWrap
+            }
         }
     }
 
