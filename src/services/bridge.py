@@ -1,6 +1,8 @@
 from PySide6.QtCore import QObject, Signal, Slot, Property
 from src.services.database import Database
 from src.services.predictor import Predictor
+from src.services.adaptation import recommend
+
 
 class AppBridge(QObject):
     dataChanged = Signal()
@@ -17,6 +19,14 @@ class AppBridge(QObject):
     def materials(self):
         return self.db.materials()
 
+    @Property("QVariantList", notify=dataChanged)
+    def questions(self):
+        return self.db.questions()
+
+    @Property("QVariantList", notify=dataChanged)
+    def attempts(self):
+        return self.db.attempts()
+
     @Property("QVariantMap", notify=dataChanged)
     def stats(self):
         return self.db.stats()
@@ -24,6 +34,14 @@ class AppBridge(QObject):
     @Property(str, notify=dataChanged)
     def modelStatus(self):
         return self.predictor.status
+
+    @Property(bool, notify=dataChanged)
+    def modelEnabled(self):
+        return bool(self.db.setting("model_enabled", True))
+
+    @Property(float, notify=dataChanged)
+    def passThreshold(self):
+        return float(self.db.setting("pass_threshold", 70))
 
     @Property("QVariantMap", notify=dataChanged)
     def currentMaterial(self):
@@ -40,53 +58,78 @@ class AppBridge(QObject):
 
     @Slot(int, "QVariantList")
     def submitQuiz(self, material_id, answers):
-        correct = [0, 1, 2]
-        total = min(len(answers), len(correct))
-        score = round(
-            sum(1 for i, value in enumerate(answers[:total]) if int(value) == correct[i])
-            / max(total, 1) * 100,
-            1,
-        )
+        questions = self.db.questions(material_id)
+        if not questions:
+            self.notification.emit("Belum ada soal untuk materi ini.")
+            return
+        correct = sum(1 for i, question in enumerate(questions)
+                      if i < len(answers) and int(answers[i]) == int(question["answer"]))
+        total = len(questions)
+        score = round(correct / total * 100, 1)
         before = self.db.stats()
-        self.db.save_attempt(material_id, score, list(answers))
-
         prediction = None
-        if self.predictor.ready:
+        if self.modelEnabled and self.predictor.ready:
             try:
-                prediction = self.predictor.predict(
-                    score, before["average"], before["attempts"]
-                )
+                prediction = self.predictor.predict(score, before["average"], before["attempts"])
             except Exception as exc:
-                self.notification.emit(f"Model demo gagal: {exc}")
-
-        fallback = {
-            "remedial": ("Perkuat konsep dasar", "Pelajari kembali materi pengantar, lalu ulangi kuis."),
-            "practice": ("Lanjutkan latihan terarah", "Tinjau bagian yang belum dikuasai dan kerjakan latihan tambahan."),
-            "advanced": ("Siap ke materi berikutnya", "Pemahamanmu menunjukkan kesiapan untuk topik lanjutan."),
+                self.notification.emit(f"Prediksi model gagal: {exc}")
+        rule = recommend(score)
+        label = prediction["label"] if prediction else rule["label"]
+        recommendation = {
+            "remedial": ("Perkuat konsep dasar", "Pelajari kembali materi dan ulangi kuis dengan soal latihan."),
+            "practice": ("Latihan terarah", "Tinjau jawaban yang keliru dan kerjakan latihan tambahan."),
+            "advanced": ("Siap ke materi lanjutan", "Kamu dapat melanjutkan ke topik berikutnya."),
         }
-        if prediction:
-            title, detail = fallback[prediction["label"]]
-            self._last = {
-                "score": score,
-                "recommendation": title,
-                "detail": detail,
-                "prediction": prediction["title"],
-                "predictionStatus": "Prediksi model demonstrasi berhasil",
-                "predictionLabel": prediction["label"],
-                "isDemo": True,
-            }
-        else:
-            self._last = {
-                "score": score,
-                "recommendation": "Hasil tersimpan",
-                "detail": "Model demo tidak tersedia. Periksa instalasi dependency dan artefak model.",
-                "prediction": "",
-                "predictionStatus": "Model demonstrasi tidak aktif",
-                "predictionLabel": "",
-                "isDemo": True,
-            }
+        title, detail = recommendation.get(label, (rule["title"], rule["detail"]))
+        stored_prediction = {"label": label, "title": prediction["title"] if prediction else "Aturan nilai",
+                             "demo": bool(prediction), "model_used": bool(prediction)}
+        self.db.save_attempt(material_id, score, list(answers), stored_prediction, correct, total)
+        self._last = {
+            "score": score, "correct": correct, "total": total,
+            "recommendation": title, "detail": detail,
+            "prediction": stored_prediction["title"], "predictionStatus":
+                "Prediksi model demo berhasil" if prediction else "Rekomendasi berbasis aturan nilai",
+            "predictionLabel": label, "isDemo": bool(prediction),
+            "passed": score >= self.passThreshold,
+        }
         self.dataChanged.emit()
-        self.notification.emit("Hasil kuis dan prediksi model demo berhasil diproses.")
+        self.notification.emit("Nilai, jawaban, prediksi, dan progres berhasil disimpan.")
+
+    @Slot(bool)
+    def setModelEnabled(self, enabled):
+        self.db.set_setting("model_enabled", bool(enabled))
+        self.dataChanged.emit()
+        self.notification.emit("Pengaturan penggunaan model berhasil disimpan.")
+
+    @Slot(float)
+    def setPassThreshold(self, value):
+        self.db.set_setting("pass_threshold", max(0, min(100, float(value))))
+        self.dataChanged.emit()
+        self.notification.emit("Batas kelulusan berhasil disimpan.")
+
+    @Slot(str, "QVariantList", int, str, result=bool)
+    def addQuestion(self, question, options, answer, explanation=""):
+        try:
+            self.db.add_question(question, options, answer, explanation=explanation)
+            self.dataChanged.emit()
+            self.notification.emit("Soal baru berhasil ditambahkan.")
+            return True
+        except Exception as exc:
+            self.notification.emit(str(exc))
+            return False
+
+    @Slot(int)
+    def deleteQuestion(self, question_id):
+        self.db.delete_question(question_id)
+        self.dataChanged.emit()
+        self.notification.emit("Soal berhasil dihapus.")
+
+    @Slot()
+    def resetProgress(self):
+        self.db.reset_progress()
+        self._last = {}
+        self.dataChanged.emit()
+        self.notification.emit("Riwayat dan progres belajar berhasil direset.")
 
     @Slot()
     def refresh(self):
