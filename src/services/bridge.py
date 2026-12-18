@@ -1,3 +1,7 @@
+import subprocess
+import sys
+from pathlib import Path
+
 from PySide6.QtCore import QObject, Signal, Slot, Property
 from src.services.database import Database
 from src.services.predictor import Predictor
@@ -94,6 +98,20 @@ class AppBridge(QObject):
         }
         self.dataChanged.emit()
         self.notification.emit("Nilai, jawaban, prediksi, dan progres berhasil disimpan.")
+
+    @Slot()
+    def retrainDemoModel(self):
+        script = Path(__file__).resolve().parents[2] / "models" / "train_demo_model.py"
+        try:
+            completed = subprocess.run(
+                [sys.executable, str(script)], check=True, capture_output=True, text=True
+            )
+            self.predictor.load()
+            self.dataChanged.emit()
+            self.notification.emit("Model demo berhasil dilatih ulang untuk versi library ini.")
+        except (subprocess.CalledProcessError, OSError) as exc:
+            detail = exc.stderr.strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+            self.notification.emit(f"Training model gagal: {detail[:220]}")
 
     @Slot(bool)
     def setModelEnabled(self, enabled):
