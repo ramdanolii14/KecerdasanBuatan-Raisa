@@ -118,6 +118,19 @@ class AppBridge(QObject):
             self.notification.emit(str(exc))
             return False
 
+    @Slot(int, str, "QVariantList", int, str, result=bool)
+    def updateQuestion(self, question_id, question, options, answer, explanation=""):
+        try:
+            if not question.strip() or len(options) < 2 or any(not str(value).strip() for value in options):
+                raise ValueError("Pertanyaan dan minimal dua opsi jawaban wajib diisi.")
+            self.db.update_question(question_id, question, options, answer, explanation)
+            self.dataChanged.emit()
+            self.notification.emit("Perubahan soal berhasil disimpan.")
+            return True
+        except Exception as exc:
+            self.notification.emit(str(exc))
+            return False
+
     @Slot(int)
     def deleteQuestion(self, question_id):
         self.db.delete_question(question_id)
