@@ -14,6 +14,7 @@ ApplicationWindow {
 
     property string page: "home"
     property string notice: ""
+    property int editingQuestionId: -1
     property var questions: appBridge.questions.filter(function(item) {
         return !appBridge.currentMaterial.id || item.material_id === appBridge.currentMaterial.id
     })
@@ -685,13 +686,27 @@ ApplicationWindow {
                     ComboBox { id: answerSelect; Layout.fillWidth: true; model: ["Jawaban benar: A", "Jawaban benar: B", "Jawaban benar: C"] }
                     TextField { id: explanationInput; Layout.fillWidth: true; placeholderText: "Pembahasan jawaban (opsional)" }
                     PrimaryButton {
-                        text: "Simpan soal"
+                        text: editingQuestionId >= 0 ? "Simpan perubahan soal" : "Tambah soal"
                         onClicked: {
                             var options = [optionA.text, optionB.text]
                             if (optionC.text.trim().length > 0) options.push(optionC.text)
-                            if (appBridge.addQuestion(questionInput.text, options, answerSelect.currentIndex, explanationInput.text)) {
+                            var saved = editingQuestionId >= 0
+                                ? appBridge.updateQuestion(editingQuestionId, questionInput.text, options, answerSelect.currentIndex, explanationInput.text)
+                                : appBridge.addQuestion(questionInput.text, options, answerSelect.currentIndex, explanationInput.text)
+                            if (saved) {
+                                editingQuestionId = -1
                                 questionInput.text = ""; optionA.text = ""; optionB.text = ""; optionC.text = ""; explanationInput.text = ""
+                                answerSelect.currentIndex = 0
                             }
+                        }
+                    }
+                    Button {
+                        visible: editingQuestionId >= 0
+                        text: "Batal edit"
+                        onClicked: {
+                            editingQuestionId = -1
+                            questionInput.text = ""; optionA.text = ""; optionB.text = ""; optionC.text = ""; explanationInput.text = ""
+                            answerSelect.currentIndex = 0
                         }
                     }
                     Text { text: "Soal tersimpan: " + appBridge.questions.length; color: "#777e88"; font.pixelSize: 11 }
@@ -705,6 +720,18 @@ ApplicationWindow {
                                 id: questionRow
                                 anchors.fill: parent; anchors.margins: 9
                                 Text { text: modelData.question; color: "#343941"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Button {
+                                    text: "Edit"
+                                    onClicked: {
+                                        editingQuestionId = modelData.id
+                                        questionInput.text = modelData.question
+                                        optionA.text = modelData.options.length > 0 ? modelData.options[0] : ""
+                                        optionB.text = modelData.options.length > 1 ? modelData.options[1] : ""
+                                        optionC.text = modelData.options.length > 2 ? modelData.options[2] : ""
+                                        answerSelect.currentIndex = modelData.answer
+                                        explanationInput.text = modelData.explanation || ""
+                                    }
+                                }
                                 Button { text: "Hapus"; onClicked: appBridge.deleteQuestion(modelData.id) }
                             }
                         }
