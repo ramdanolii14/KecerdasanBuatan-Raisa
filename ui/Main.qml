@@ -666,6 +666,11 @@ ApplicationWindow {
                         checked: appBridge.modelEnabled
                         onToggled: appBridge.setModelEnabled(checked)
                     }
+                    PrimaryButton {
+                        text: "Latih ulang model demo"
+                        quiet: true
+                        onClicked: appBridge.retrainDemoModel()
+                    }
                     Text { text: "Jika dinonaktifkan, rekomendasi menggunakan aturan nilai yang transparan."; color: "#858b94"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                     Rectangle { Layout.fillWidth: true; height: 1; color: "#eceef1"; Layout.topMargin: 8; Layout.bottomMargin: 8 }
                     Text { text: "Aturan penilaian"; color: "#202226"; font.pixelSize: 15; font.weight: Font.DemiBold }
