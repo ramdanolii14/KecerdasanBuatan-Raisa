@@ -285,7 +285,7 @@ ApplicationWindow {
     Component {
         id: homePage
         ColumnLayout {
-            width: pageLoader.width - 68
+            width: pageLoader.width
             spacing: 24
 
             ColumnLayout {
@@ -420,7 +420,7 @@ ApplicationWindow {
     Component {
         id: materialsPage
         ColumnLayout {
-            width: pageLoader.width - 68
+            width: pageLoader.width
             spacing: 18
             ColumnLayout {
                 spacing: 5
@@ -444,7 +444,7 @@ ApplicationWindow {
     Component {
         id: lessonPage
         ColumnLayout {
-            width: pageLoader.width - 68
+            width: pageLoader.width
             spacing: 20
             Text { text: "MATERI PEMBELAJARAN"; color: "#969ca5"; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
             Text { text: appBridge.currentMaterial.title || "Pilih materi"; color: "#202226"; font.pixelSize: 28; font.weight: Font.Bold; wrapMode: Text.WordWrap }
@@ -486,7 +486,7 @@ ApplicationWindow {
         id: quizPage
         ColumnLayout {
             id: quiz
-            width: pageLoader.width - 68
+            width: pageLoader.width
             property var selected: [-1, -1, -1]
             spacing: 18
             ColumnLayout {
@@ -549,7 +549,7 @@ ApplicationWindow {
     Component {
         id: resultPage
         ColumnLayout {
-            width: pageLoader.width - 68
+            width: pageLoader.width
             spacing: 20
             Text { text: "Hasil evaluasi"; color: "#202226"; font.pixelSize: 27; font.weight: Font.Bold }
             Surface {
@@ -589,7 +589,7 @@ ApplicationWindow {
     Component {
         id: progressPage
         ColumnLayout {
-            width: pageLoader.width - 68
+            width: pageLoader.width
             spacing: 20
             Text { text: "Progres belajar"; color: "#202226"; font.pixelSize: 27; font.weight: Font.Bold }
             GridLayout {
@@ -620,7 +620,7 @@ ApplicationWindow {
     Component {
         id: settingsPage
         ColumnLayout {
-            width: pageLoader.width - 68
+            width: pageLoader.width
             spacing: 18
             Text { text: "Pengaturan"; color: "#202226"; font.pixelSize: 27; font.weight: Font.Bold }
             Surface {
