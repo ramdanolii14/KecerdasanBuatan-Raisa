@@ -58,7 +58,7 @@ ApplicationWindow {
                         Rectangle { anchors.fill: parent; radius: 9; color: page === modelData.id ? "#f0f0f0" : "transparent" }
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 12; spacing: 12
-                            Text { text: modelData.glyph; color: "#404040"; font.pixelSize: 18 }
+                            Image { source: "assets/" + modelData.id + ".svg"; sourceSize.width: 18; sourceSize.height: 18; width: 18; height: 18 }
                             Text { text: modelData.label; color: "#262626"; font.pixelSize: 13; font.weight: page === modelData.id ? Font.DemiBold : Font.Normal }
                         }
                         MouseArea { anchors.fill: parent; onClicked: page = modelData.id }
@@ -269,7 +269,7 @@ ApplicationWindow {
         RowLayout {
             anchors.fill: parent; anchors.margins: 17; spacing: 15
             Rectangle { width: 42; height: 42; radius: 11; color: "#f1f1f1"
-                Text { anchors.centerIn: parent; text: "▤"; color: "#404040"; font.pixelSize: 19 }
+                Image { anchors.centerIn: parent; source: "assets/book-open.svg"; sourceSize.width: 20; sourceSize.height: 20; width: 20; height: 20 }
             }
             ColumnLayout { Layout.fillWidth: true; spacing: 5
                 Text { text: card.materialData.title || ""; color: "#171717"; font.pixelSize: 14; font.bold: true }
