@@ -236,7 +236,7 @@ ApplicationWindow {
                             spacing: 8
                             Rectangle {
                                 width: 7; height: 7; radius: 4
-                                color: appBridge.modelStatus.indexOf("tersedia") >= 0 ? "#3f8b69" : "#a0a5ad"
+                                color: appBridge.modelStatus.indexOf("aktif") >= 0 ? "#3f8b69" : "#a0a5ad"
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
@@ -581,7 +581,27 @@ ApplicationWindow {
                     Text { text: appBridge.lastResult.detail || ""; color: "#686e77"; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 }
             }
-            Text { text: appBridge.lastResult.predictionStatus || "Model belum dijalankan"; color: "#858b94"; font.pixelSize: 11 }
+            Surface {
+                Layout.fillWidth: true
+                implicitHeight: modelResultColumn.implicitHeight + 38
+                ColumnLayout {
+                    id: modelResultColumn
+                    anchors.fill: parent
+                    anchors.margins: 19
+                    spacing: 8
+                    Text { text: "HASIL MODEL MACHINE LEARNING"; color: "#969ca5"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.1 }
+                    Text { text: appBridge.lastResult.predictionStatus || "Model belum dijalankan"; color: "#3f8b69"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    Text { text: appBridge.lastResult.prediction || "Belum ada prediksi"; color: "#202226"; font.pixelSize: 17; font.weight: Font.DemiBold }
+                    Text { text: "Kategori: " + (appBridge.lastResult.predictionLabel || "-"); color: "#777e88"; font.pixelSize: 11 }
+                    Text {
+                        text: "MODEL DEMO: dilatih menggunakan data sintetis untuk menguji integrasi. Prediksi ini bukan hasil penelitian atau model Tugas 4."
+                        color: "#8a7040"
+                        font.pixelSize: 10
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                }
+            }
             PrimaryButton { text: "Kembali ke materi"; quiet: true; onClicked: page = "materials" }
         }
     }
@@ -636,7 +656,7 @@ ApplicationWindow {
                     Rectangle { Layout.fillWidth: true; height: 1; color: "#eceef1"; Layout.topMargin: 6; Layout.bottomMargin: 6 }
                     Text { text: "Integrasi model AI"; color: "#202226"; font.pixelSize: 15; font.weight: Font.DemiBold }
                     Text {
-                        text: appBridge.modelStatus + ". Integrasi memerlukan artefak dan dokumentasi fitur dari Tugas 4."
+                        text: appBridge.modelStatus + ". Model yang aktif adalah model demo berbasis data sintetis, bukan model Tugas 4."
                         color: "#777e88"
                         font.pixelSize: 12
                         wrapMode: Text.WordWrap
