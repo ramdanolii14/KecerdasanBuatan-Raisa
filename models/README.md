@@ -1,17 +1,23 @@
-# Model Tugas 4
+# Model Demo Adaptif
 
-Letakkan artefak model di direktori ini setelah model asli dari Tugas 4 tersedia.
+`demo_adaptive_model.joblib` adalah model DecisionTreeClassifier yang dilatih pada 1.200 baris data sintetis dengan seed tetap. Artefak ini disertakan untuk mencoba integrasi model dan alur rekomendasi, bukan untuk klaim performa akademik.
 
-Sebelum integrasi, dokumentasikan:
-- algoritma dan library training;
-- versi Python dan dependency;
-- format artefak;
-- nama, tipe, urutan, dan rentang setiap fitur;
-- preprocessing, encoding, normalisasi, dan penanganan nilai kosong;
-- label output dan arti setiap label;
-- dukungan probabilitas, bila ada;
-- metrik evaluasi yang benar-benar dihasilkan saat training.
+## Fitur input (urutan tetap)
+1. `quiz_score`: nilai kuis saat ini, 0 sampai 100.
+2. `previous_average`: rata-rata nilai sebelum percobaan saat ini, 0 sampai 100.
+3. `attempt_count`: jumlah percobaan sebelum kuis saat ini, bilangan bulat.
 
-Jangan mengasumsikan bahwa nilai kuis adalah fitur model. Jangan mengubah label atau urutan fitur. Adapter di `src/services/predictor.py` sengaja menolak prediksi sampai kontrak model diverifikasi. Setelah itu implementasikan preprocessing dan pemanggilan model secara eksplisit, lalu tambahkan pengujian dengan contoh input yang diketahui.
+## Label output
+- `remedial`: perlu penguatan konsep.
+- `practice`: latihan terarah.
+- `advanced`: siap ke materi lanjutan.
 
-Nama file artefak yang direncanakan: `tugas4_model.joblib`.
+Label dibuat dari aturan sintetis untuk membentuk dataset pelatihan. Model tidak mempelajari data siswa nyata. Jangan menafsirkan akurasi pada data sintetis sebagai validasi pembelajaran.
+
+## Latih ulang model demo
+```bash
+pip install -e ".[dev]"
+python models/train_demo_model.py
+```
+
+Setelah training, file artefak akan ditulis ke direktori ini. Model di-load oleh `src/services/predictor.py`.
