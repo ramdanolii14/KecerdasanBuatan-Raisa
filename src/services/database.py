@@ -1,3 +1,5 @@
+import json
+import sqlite3
 from pathlib import Path
 from threading import RLock
 
@@ -23,10 +25,46 @@ class Database:
         self.questions_table = self.db.table("questions")
         self.attempts_table = self.db.table("attempts")
         self.settings_table = self.db.table("settings")
+        self._migrate_legacy_sqlite()
         self._seed()
 
     def close(self):
         self.db.close()
+
+    def _migrate_legacy_sqlite(self):
+        marker = Query()
+        if self.settings_table.contains(marker.key == "legacy_sqlite_migrated"):
+            return
+        legacy = self.path.parent / "learning.db"
+        if not legacy.exists():
+            self.set_setting("legacy_sqlite_migrated", True)
+            return
+        try:
+            with sqlite3.connect(legacy) as old:
+                old.row_factory = sqlite3.Row
+                table_names = {row[0] for row in old.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                )}
+                if "materials" in table_names and not self.materials_table.all():
+                    rows = [dict(row) for row in old.execute("SELECT * FROM materials")]
+                    if rows:
+                        self.materials_table.insert_multiple(rows)
+                if "attempts" in table_names and not self.attempts_table.all():
+                    rows = [dict(row) for row in old.execute("SELECT * FROM attempts")]
+                    for row in rows:
+                        try:
+                            row["answers"] = json.loads(row.get("answers", "[]"))
+                        except (TypeError, json.JSONDecodeError):
+                            row["answers"] = []
+                        row.setdefault("prediction", {})
+                        row.setdefault("correct", 0)
+                        row.setdefault("total", 0)
+                        row.setdefault("created_at", "")
+                    if rows:
+                        self.attempts_table.insert_multiple(rows)
+            self.set_setting("legacy_sqlite_migrated", True)
+        except (sqlite3.Error, OSError, ValueError) as exc:
+            raise RuntimeError(f"Could not migrate previous SQLite learning data: {exc}") from exc
 
     def _seed(self):
         if not self.materials_table.all():
