@@ -6,12 +6,13 @@ from src.services.adaptation import recommend
 class AppBridge(QObject):
     dataChanged = Signal()
     notification = Signal(str)
+
     def __init__(self):
         super().__init__()
         self.db = Database()
         self.predictor = Predictor()
         self._selected = None
-        self._last = None
+        self._last = {}
 
     @Property("QVariantList", notify=dataChanged)
     def materials(self):
@@ -23,7 +24,7 @@ class AppBridge(QObject):
 
     @Property(str, notify=dataChanged)
     def modelStatus(self):
-        return "Model Tugas 4 tersedia" if self.predictor.ready else "Model Tugas 4 belum dipasang"
+        return self.predictor.status
 
     @Property("QVariantMap", notify=dataChanged)
     def currentMaterial(self):
@@ -31,7 +32,7 @@ class AppBridge(QObject):
 
     @Property("QVariantMap", notify=dataChanged)
     def lastResult(self):
-        return self._last or {}
+        return self._last
 
     @Slot(int)
     def openMaterial(self, material_id):
@@ -42,18 +43,20 @@ class AppBridge(QObject):
     def submitQuiz(self, material_id, answers):
         correct = [0, 1, 2]
         total = min(len(answers), len(correct))
-        score = round(sum(1 for i, value in enumerate(answers[:total]) if int(value) == correct[i]) / max(total, 1) * 100, 1)
+        score = round(
+            sum(1 for i, value in enumerate(answers[:total]) if int(value) == correct[i])
+            / max(total, 1) * 100,
+            1,
+        )
         self.db.save_attempt(material_id, score, list(answers))
-        prediction = None
-        if self.predictor.ready:
-            try:
-                prediction = str(self.predictor.predict([score]))
-            except Exception as exc:
-                self.notification.emit(f"Model gagal memproses input: {exc}")
         suggestion = recommend(score)
-        self._last = {"score": score, "recommendation": suggestion["title"],
-                      "detail": suggestion["detail"], "prediction": prediction or "",
-                      "predictionStatus": "Prediksi model berhasil" if prediction is not None else "Belum ada prediksi model"}
+        self._last = {
+            "score": score,
+            "recommendation": suggestion["title"],
+            "detail": suggestion["detail"],
+            "prediction": "",
+            "predictionStatus": "Model Tugas 4 belum terintegrasi",
+        }
         self.dataChanged.emit()
         self.notification.emit("Hasil kuis berhasil disimpan.")
 
