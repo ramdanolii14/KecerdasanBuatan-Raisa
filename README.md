@@ -1,83 +1,62 @@
 # Ruang Belajar Adaptif
 
-Aplikasi desktop native untuk pembelajaran adaptif. Dibangun dengan Python, PySide6, Qt Quick/QML, dan SQLite. Target sistem operasi: Linux dan Windows.
+Aplikasi desktop native untuk pembelajaran adaptif. Dibangun dengan Python, PySide6, Qt Quick/QML, SQLite, dan scikit-learn. Target sistem operasi: Linux dan Windows.
 
-## Fitur saat ini
-- Beranda dan ringkasan aktivitas.
-- Daftar materi dan pembaca materi.
-- Kuis pilihan ganda dan penyimpanan hasil.
-- Rekomendasi belajar berbasis aturan yang transparan.
-- Progres belajar dan pengaturan status model.
-- Database SQLite lokal.
-- UI desktop native dengan ikon Lucide SVG.
-- CI untuk Linux dan Windows.
+## Fitur
+- Dashboard, pustaka materi, pembaca materi, kuis, hasil, progres, dan pengaturan.
+- Penyimpanan lokal SQLite.
+- Model machine learning demonstrasi yang benar-benar dipanggil saat kuis dikirim.
+- Prediksi kategori belajar: remedial, practice, atau advanced.
+- Rekomendasi belajar mengikuti kategori hasil model.
+- Antarmuka desktop native dengan ikon SVG.
 
-> **Catatan integrasi AI:** artefak model Tugas 4 belum tersedia di repository. Karena skema fitur, urutan fitur, preprocessing, dan label belum diketahui, aplikasi tidak mengarang prediksi. Rekomendasi yang aktif saat ini adalah aturan pembelajaran sederhana, bukan hasil model AI. Lihat `models/README.md`.
+> **Penting:** model yang disertakan adalah model DEMO yang dilatih menggunakan data sintetis. Model ini hanya untuk menguji integrasi teknis dan alur UI. Model ini bukan model Tugas 4, bukan hasil penelitian, dan tidak boleh dipakai sebagai bukti akurasi atau hasil akademik. Ganti dengan model Tugas 4 yang sebenarnya sebelum evaluasi akademik.
 
-> Materi bawaan adalah konten draft untuk demonstrasi alur aplikasi. Verifikasi, sesuaikan dengan kurikulum, dan lengkapi sumber sebelum digunakan sebagai materi final.
-
-## Linux
-
-Disarankan Python 3.11 atau 3.12.
-
+## Menjalankan di Linux
 ```bash
 git clone https://github.com/ramdanolii14/KecerdasanBuatan-Raisa.git
 cd KecerdasanBuatan-Raisa
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
 pip install -e ".[dev]"
 python -m src.main
 ```
 
-Pada distribusi Linux minimal, pastikan paket runtime Qt yang diperlukan oleh PySide6 tersedia.
-
-## Windows PowerShell
-
+## Menjalankan di Windows PowerShell
 ```powershell
 git clone https://github.com/ramdanolii14/KecerdasanBuatan-Raisa.git
 cd KecerdasanBuatan-Raisa
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
 pip install -e ".[dev]"
 python -m src.main
 ```
 
-## Pengujian
-
+## Menguji
 ```bash
 pytest
 ruff check .
 ```
 
 ## Membuat executable
-
-Install dependency dev terlebih dahulu.
-
 Linux:
 ```bash
-pyinstaller --noconfirm --clean --windowed --name RuangBelajarAdaptif --add-data "ui:ui" src/main.py
+pyinstaller --noconfirm --clean --windowed --name RuangBelajarAdaptif --add-data "ui:ui" --add-data "models:models" src/main.py
 ```
 
 Windows PowerShell:
 ```powershell
-pyinstaller --noconfirm --clean --windowed --name RuangBelajarAdaptif --add-data "ui;ui" src/main.py
+pyinstaller --noconfirm --clean --windowed --name RuangBelajarAdaptif --add-data "ui;ui" --add-data "models;models" src/main.py
 ```
 
-Hasil build berada di direktori `dist/`.
+## Model demonstrasi
+Model tersimpan di `models/demo_adaptive_model.joblib`. Detail fitur dan cara melatih ulang ada di `models/README.md`. Skrip training ada di `models/train_demo_model.py`.
 
-## Model Tugas 4
-
-Baca `models/README.md` sebelum menambahkan model. Jangan menaruh artefak model yang tidak disertai dokumentasi fitur dan preprocessing.
-
-## Struktur repository
-
+## Struktur
 - `src/main.py`: entry point desktop.
 - `src/services/database.py`: SQLite.
-- `src/services/adaptation.py`: aturan rekomendasi transparan.
-- `src/services/predictor.py`: kontrak integrasi model.
+- `src/services/predictor.py`: model loader dan inference.
 - `src/services/bridge.py`: penghubung Python dan QML.
 - `ui/Main.qml`: antarmuka desktop.
-- `ui/assets/`: ikon Lucide SVG.
-- `tests/`: pengujian.
+- `ui/assets/`: ikon SVG.
+- `models/`: model demo dan dokumentasi.
