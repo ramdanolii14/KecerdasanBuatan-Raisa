@@ -1,6 +1,7 @@
 from pathlib import Path
 import joblib
 
+
 class Predictor:
     """Pemanggil model demonstrasi berbasis data sintetis."""
 
@@ -9,11 +10,16 @@ class Predictor:
             model_path or Path(__file__).resolve().parents[2] / "models" / "demo_adaptive_model.joblib"
         )
         self.artifact = None
+        self.load()
+
+    def load(self):
+        self.artifact = None
         if self.model_path.exists():
             try:
                 self.artifact = joblib.load(self.model_path)
             except Exception:
                 self.artifact = None
+        return self.ready
 
     @property
     def ready(self):
@@ -25,7 +31,11 @@ class Predictor:
 
     @property
     def status(self):
-        return "Model demo aktif" if self.ready else "Model demo belum tersedia"
+        if self.ready:
+            return "Model demo aktif"
+        if self.model_path.exists():
+            return "Model demo tidak kompatibel, perlu dilatih ulang"
+        return "Model demo belum tersedia"
 
     def predict(self, quiz_score, previous_average, attempt_count):
         if not self.ready:

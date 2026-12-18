@@ -14,11 +14,10 @@ ApplicationWindow {
 
     property string page: "home"
     property string notice: ""
-    property var questions: [
-        { question: "Jaringan komputer adalah...", options: ["Kumpulan perangkat yang saling terhubung", "Satu perangkat tanpa koneksi", "Sistem operasi komputer"], answer: 0 },
-        { question: "Perangkat yang meneruskan paket antarjaringan adalah...", options: ["Keyboard", "Router", "Monitor"], answer: 1 },
-        { question: "Topologi yang menghubungkan perangkat ke satu titik pusat disebut...", options: ["Ring", "Bus", "Star"], answer: 2 }
-    ]
+    property int editingQuestionId: -1
+    property var questions: appBridge.questions.filter(function(item) {
+        return !appBridge.currentMaterial.id || item.material_id === appBridge.currentMaterial.id
+    })
 
     palette.window: "#f5f6f8"
     palette.windowText: "#17191d"
@@ -487,7 +486,7 @@ ApplicationWindow {
         ColumnLayout {
             id: quiz
             width: pageLoader.width
-            property var selected: [-1, -1, -1]
+            property var selected: Array(questions.length).fill(-1)
             spacing: 18
             ColumnLayout {
                 spacing: 5
@@ -537,7 +536,7 @@ ApplicationWindow {
             }
             PrimaryButton {
                 text: "Kirim jawaban"
-                enabled: quiz.selected.every(value => value >= 0)
+                enabled: quiz.selected.length > 0 && quiz.selected.every(value => value >= 0)
                 onClicked: {
                     appBridge.submitQuiz(appBridge.currentMaterial.id || 1, quiz.selected)
                     page = "result"
@@ -633,7 +632,32 @@ ApplicationWindow {
                     }
                 }
             }
-            Text { text: "Aktivitas belajar tersimpan secara lokal pada perangkat ini."; color: "#858b94"; font.pixelSize: 12 }
+            Text { text: "Riwayat evaluasi"; color: "#202226"; font.pixelSize: 17; font.weight: Font.DemiBold }
+            Repeater {
+                model: appBridge.attempts
+                delegate: Surface {
+                    Layout.fillWidth: true
+                    implicitHeight: historyRow.implicitHeight + 28
+                    RowLayout {
+                        id: historyRow
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            Text { text: "Materi #" + modelData.material_id + "  /  " + (modelData.correct || 0) + " dari " + (modelData.total || 0) + " benar"; color: "#30343a"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                            Text { text: modelData.created_at || "Waktu tidak tersedia"; color: "#858b94"; font.pixelSize: 10 }
+                            Text { text: "Rekomendasi: " + ((modelData.prediction || {}).label || "Belum ada"); color: "#777e88"; font.pixelSize: 10 }
+                        }
+                        Text { text: Number(modelData.score).toFixed(1) + "%"; color: "#202226"; font.pixelSize: 20; font.weight: Font.Bold }
+                    }
+                }
+            }
+            Text {
+                visible: appBridge.attempts.length === 0
+                text: "Belum ada riwayat. Selesaikan kuis untuk mulai membangun progres belajar."
+                color: "#858b94"; font.pixelSize: 12; wrapMode: Text.WordWrap
+            }
         }
     }
 
@@ -661,6 +685,98 @@ ApplicationWindow {
                         font.pixelSize: 12
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
+                    }
+                    Switch {
+                        text: "Gunakan model AI demo"
+                        checked: appBridge.modelEnabled
+                        onToggled: appBridge.setModelEnabled(checked)
+                    }
+                    PrimaryButton {
+                        text: "Latih ulang model demo"
+                        quiet: true
+                        onClicked: appBridge.retrainDemoModel()
+                    }
+                    Text { text: "Jika dinonaktifkan, rekomendasi menggunakan aturan nilai yang transparan."; color: "#858b94"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Rectangle { Layout.fillWidth: true; height: 1; color: "#eceef1"; Layout.topMargin: 8; Layout.bottomMargin: 8 }
+                    Text { text: "Aturan penilaian"; color: "#202226"; font.pixelSize: 15; font.weight: Font.DemiBold }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { text: "Nilai minimum kelulusan"; color: "#777e88"; Layout.fillWidth: true; font.pixelSize: 12 }
+                        SpinBox {
+                            from: 0; to: 100; value: appBridge.passThreshold
+                            onValueModified: appBridge.setPassThreshold(value)
+                        }
+                    }
+                    Rectangle { Layout.fillWidth: true; height: 1; color: "#eceef1"; Layout.topMargin: 8; Layout.bottomMargin: 8 }
+                    Text { text: "Kelola bank soal"; color: "#202226"; font.pixelSize: 15; font.weight: Font.DemiBold }
+                    TextField { id: questionInput; Layout.fillWidth: true; placeholderText: "Tulis pertanyaan baru" }
+                    TextField { id: optionA; Layout.fillWidth: true; placeholderText: "Opsi jawaban A" }
+                    TextField { id: optionB; Layout.fillWidth: true; placeholderText: "Opsi jawaban B" }
+                    TextField { id: optionC; Layout.fillWidth: true; placeholderText: "Opsi jawaban C (opsional)" }
+                    ComboBox { id: answerSelect; Layout.fillWidth: true; model: ["Jawaban benar: A", "Jawaban benar: B", "Jawaban benar: C"] }
+                    TextField { id: explanationInput; Layout.fillWidth: true; placeholderText: "Pembahasan jawaban (opsional)" }
+                    PrimaryButton {
+                        text: editingQuestionId >= 0 ? "Simpan perubahan soal" : "Tambah soal"
+                        onClicked: {
+                            var options = [optionA.text, optionB.text]
+                            if (optionC.text.trim().length > 0) options.push(optionC.text)
+                            var saved = editingQuestionId >= 0
+                                ? appBridge.updateQuestion(editingQuestionId, questionInput.text, options, answerSelect.currentIndex, explanationInput.text)
+                                : appBridge.addQuestion(questionInput.text, options, answerSelect.currentIndex, explanationInput.text)
+                            if (saved) {
+                                editingQuestionId = -1
+                                questionInput.text = ""; optionA.text = ""; optionB.text = ""; optionC.text = ""; explanationInput.text = ""
+                                answerSelect.currentIndex = 0
+                            }
+                        }
+                    }
+                    Button {
+                        visible: editingQuestionId >= 0
+                        text: "Batal edit"
+                        onClicked: {
+                            editingQuestionId = -1
+                            questionInput.text = ""; optionA.text = ""; optionB.text = ""; optionC.text = ""; explanationInput.text = ""
+                            answerSelect.currentIndex = 0
+                        }
+                    }
+                    Text { text: "Soal tersimpan: " + appBridge.questions.length; color: "#777e88"; font.pixelSize: 11 }
+                    Repeater {
+                        model: appBridge.questions
+                        delegate: Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: questionRow.implicitHeight + 18
+                            radius: 8; color: "#f8f9fa"; border.color: "#e8eaee"
+                            RowLayout {
+                                id: questionRow
+                                anchors.fill: parent; anchors.margins: 9
+                                Text { text: modelData.question; color: "#343941"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Button {
+                                    text: "Edit"
+                                    onClicked: {
+                                        editingQuestionId = modelData.id
+                                        questionInput.text = modelData.question
+                                        optionA.text = modelData.options.length > 0 ? modelData.options[0] : ""
+                                        optionB.text = modelData.options.length > 1 ? modelData.options[1] : ""
+                                        optionC.text = modelData.options.length > 2 ? modelData.options[2] : ""
+                                        answerSelect.currentIndex = modelData.answer
+                                        explanationInput.text = modelData.explanation || ""
+                                    }
+                                }
+                                Button { text: "Hapus"; onClicked: appBridge.deleteQuestion(modelData.id) }
+                            }
+                        }
+                    }
+                    Rectangle { Layout.fillWidth: true; height: 1; color: "#eceef1"; Layout.topMargin: 8; Layout.bottomMargin: 8 }
+                    Text { text: "Progres dan riwayat"; color: "#202226"; font.pixelSize: 15; font.weight: Font.DemiBold }
+                    Text { text: appBridge.stats.attempts + " percobaan tersimpan. " + appBridge.stats.completed_materials + " materi sudah pernah dievaluasi."; color: "#777e88"; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Button { text: "Reset seluruh riwayat belajar"; onClicked: resetDialog.open() }
+                    Dialog {
+                        id: resetDialog
+                        title: "Reset progres belajar?"
+                        modal: true
+                        standardButtons: Dialog.Yes | Dialog.No
+                        onAccepted: appBridge.resetProgress()
+                        Text { text: "Semua nilai dan riwayat percobaan akan dihapus. Materi dan bank soal tetap tersimpan." }
                     }
                 }
             }

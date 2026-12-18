@@ -1,16 +1,25 @@
 # Ruang Belajar Adaptif
 
-Aplikasi desktop native untuk pembelajaran adaptif. Dibangun dengan Python, PySide6, Qt Quick/QML, SQLite, dan scikit-learn. Target sistem operasi: Linux dan Windows.
+Aplikasi desktop native untuk pembelajaran adaptif berbasis Python, PySide6, Qt Quick/QML, TinyDB (NoSQL dokumen lokal), dan scikit-learn. Target sistem operasi: Linux dan Windows.
 
-## Fitur
-- Dashboard, pustaka materi, pembaca materi, kuis, hasil, progres, dan pengaturan.
-- Penyimpanan lokal SQLite.
-- Model machine learning demonstrasi yang benar-benar dipanggil saat kuis dikirim.
-- Prediksi kategori belajar: remedial, practice, atau advanced.
-- Rekomendasi belajar mengikuti kategori hasil model.
-- Antarmuka desktop native dengan ikon SVG.
+## Fitur interaktif
+- Dashboard dengan statistik nilai, percobaan, dan materi.
+- Pustaka materi dan pembaca materi.
+- Kuis mengambil soal langsung dari bank soal NoSQL.
+- Nilai dihitung dari kunci jawaban yang tersimpan, bukan dari data hard-coded di UI.
+- Bank soal dapat ditambah dan dihapus dari halaman Pengaturan.
+- Pengaturan penggunaan model AI demo dapat diaktifkan atau dinonaktifkan.
+- Batas nilai kelulusan dapat diubah dan disimpan.
+- Prediksi model atau fallback aturan nilai memengaruhi rekomendasi belajar.
+- Riwayat percobaan, jawaban, nilai, dan label rekomendasi tersimpan secara lokal.
+- Progres dihitung dari riwayat percobaan yang tersimpan.
 
-> **Penting:** model yang disertakan adalah model DEMO yang dilatih menggunakan data sintetis. Model ini hanya untuk menguji integrasi teknis dan alur UI. Model ini bukan model Tugas 4, bukan hasil penelitian, dan tidak boleh dipakai sebagai bukti akurasi atau hasil akademik. Ganti dengan model Tugas 4 yang sebenarnya sebelum evaluasi akademik.
+## Penyimpanan NoSQL
+Data disimpan sebagai dokumen JSON melalui TinyDB, bukan SQLite. Lokasi file:
+- Linux: direktori data aplikasi pengguna, biasanya `~/.local/share/Raisa Project/learning_data.json`.
+- Windows: direktori data aplikasi pengguna di bawah `%APPDATA%` atau lokasi AppData yang ditentukan Qt.
+
+Database memiliki koleksi `materials`, `questions`, `attempts`, dan `settings`. File data tidak disimpan di folder repository agar tidak ikut ter-commit.
 
 ## Menjalankan di Linux
 ```bash
@@ -38,25 +47,13 @@ pytest
 ruff check .
 ```
 
-## Membuat executable
-Linux:
-```bash
-pyinstaller --noconfirm --clean --windowed --name RuangBelajarAdaptif --add-data "ui:ui" --add-data "models:models" src/main.py
-```
-
-Windows PowerShell:
-```powershell
-pyinstaller --noconfirm --clean --windowed --name RuangBelajarAdaptif --add-data "ui;ui" --add-data "models;models" src/main.py
-```
-
-## Model demonstrasi
-Model tersimpan di `models/demo_adaptive_model.joblib`. Detail fitur dan cara melatih ulang ada di `models/README.md`. Skrip training ada di `models/train_demo_model.py`.
+## Model demo
+Model tersimpan di `models/demo_adaptive_model.joblib`. Model demonstrasi dilatih dengan data sintetis. Ini hanya untuk pengujian alur integrasi, bukan model Tugas 4 dan bukan bukti akurasi akademik. Model dapat dinonaktifkan melalui Pengaturan. Jika artefak tidak kompatibel dengan versi scikit-learn lokal, latih ulang dengan `python models/train_demo_model.py`.
 
 ## Struktur
 - `src/main.py`: entry point desktop.
-- `src/services/database.py`: SQLite.
-- `src/services/predictor.py`: model loader dan inference.
-- `src/services/bridge.py`: penghubung Python dan QML.
+- `src/services/database.py`: penyimpanan dokumen NoSQL lokal.
+- `src/services/predictor.py`: pemuatan model dan inferensi.
+- `src/services/bridge.py`: penghubung Python dan QML, logika kuis, nilai, dan progres.
 - `ui/Main.qml`: antarmuka desktop.
-- `ui/assets/`: ikon SVG.
-- `models/`: model demo dan dokumentasi.
+- `models/`: model demo dan script training.
